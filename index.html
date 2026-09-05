@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Russian ABC 🐻</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #FFF8F0;
+      --card-radius: 32px;
+      --shadow: 0 8px 32px rgba(0,0,0,.15);
+      font-size: 18px;
+    }
+
+    body {
+      background: var(--bg);
+      font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      overflow: hidden;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px 8px;
+      flex-shrink: 0;
+    }
+    .app-title { font-size: 1.4rem; font-weight: 900; color: #444; }
+    .stars-display { display: flex; align-items: center; gap: 6px; font-size: 1.3rem; font-weight: 700; color: #f5a623; }
+
+    .tabs { display: flex; gap: 10px; padding: 0 20px 12px; flex-shrink: 0; }
+    .tab-btn {
+      flex: 1; padding: 14px 0; border: none; border-radius: 20px;
+      font-size: 1.05rem; font-weight: 800; cursor: pointer;
+      transition: transform .15s, box-shadow .15s;
+      box-shadow: var(--shadow);
+    }
+    .tab-btn:active { transform: scale(.95); }
+    .tab-btn.active { transform: scale(1.04); box-shadow: 0 10px 36px rgba(0,0,0,.22); }
+    #tab-learn { background: #6BCFFF; color: #003a50; }
+    #tab-quiz  { background: #A8EDAB; color: #1a4020; }
+    #tab-abc   { background: #FFB8D1; color: #4a0020; }
+
+    main {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 0 16px 16px; position: relative; overflow: hidden;
+    }
+
+    /* ── LEARN ── */
+    #view-learn {
+      width: 100%; height: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 20px;
+    }
+    .progress-bar-wrap { width: min(500px, 90vw); height: 10px; background: #e0d6cc; border-radius: 10px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg,#FF6B6B,#FFD36B); border-radius: 10px; transition: width .4s ease; }
+
+    .letter-card {
+      width: min(420px, 88vw); aspect-ratio: 3/3.2; border-radius: var(--card-radius);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; box-shadow: var(--shadow); cursor: pointer;
+      transition: transform .12s, box-shadow .12s; position: relative; overflow: hidden; padding: 24px;
+    }
+    .letter-card::after {
+      content:''; position:absolute; inset:0; background:rgba(255,255,255,.18);
+      opacity:0; transition:opacity .12s; border-radius:inherit;
+    }
+    .letter-card:active::after { opacity:1; }
+    .letter-card:active { transform:scale(.97); box-shadow:0 4px 16px rgba(0,0,0,.12); }
+
+    .letter-cyrillic { font-size: clamp(80px,22vw,160px); font-weight:900; line-height:1; text-shadow:0 4px 12px rgba(0,0,0,.15); }
+    .letter-roman    { font-size: clamp(18px,5vw,32px); font-weight:700; color:rgba(0,0,0,.55); letter-spacing:1px; text-align:center; }
+    .letter-word     { font-size: clamp(22px,6vw,40px); font-weight:800; color:rgba(0,0,0,.75); }
+    .letter-word-en  { font-size: clamp(15px,3.5vw,22px); font-weight:500; color:rgba(0,0,0,.5); }
+    .sound-icon      { position:absolute; top:14px; right:18px; font-size:1.8rem; opacity:.6; pointer-events:none; }
+
+    .nav-row { display:flex; align-items:center; gap:18px; }
+    .nav-btn {
+      width:80px; height:80px; border-radius:50%; border:none; font-size:2rem; cursor:pointer;
+      box-shadow:var(--shadow); transition:transform .12s; background:white; color:#555;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .nav-btn:active { transform:scale(.9); }
+    .nav-btn:disabled { opacity:.3; pointer-events:none; }
+    .letter-counter { font-size:1.1rem; font-weight:700; color:#888; min-width:60px; text-align:center; }
+
+    .speak-btn {
+      padding:16px 40px; border-radius:50px; border:none; font-size:1.2rem; font-weight:800;
+      cursor:pointer; background:linear-gradient(135deg,#FF6B6B,#FF9D6B); color:white;
+      box-shadow:0 6px 20px rgba(255,107,107,.45); display:flex; align-items:center; gap:10px;
+      transition:transform .12s;
+    }
+    .speak-btn:active { transform:scale(.95); }
+
+    /* ── QUIZ ── */
+    #view-quiz {
+      width:100%; height:100%; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; gap:22px;
+    }
+    .quiz-prompt { font-size:clamp(1rem,3.5vw,1.5rem); font-weight:800; color:#444; text-align:center; padding:0 12px; }
+    .quiz-listen-btn {
+      width:120px; height:120px; border-radius:50%; border:none; font-size:3rem; cursor:pointer;
+      background:linear-gradient(135deg,#6BCFFF,#3A8EFF); color:white;
+      box-shadow:0 8px 28px rgba(58,142,255,.45); display:flex; align-items:center; justify-content:center;
+      transition:transform .12s;
+    }
+    .quiz-listen-btn:active { transform:scale(.92); }
+    .quiz-listen-btn.speaking { animation:pulse 0.8s ease-in-out infinite; }
+    @keyframes pulse {
+      0%,100% { transform:scale(1); box-shadow:0 8px 28px rgba(58,142,255,.45); }
+      50%      { transform:scale(1.1); box-shadow:0 12px 40px rgba(58,142,255,.65); }
+    }
+    .quiz-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; width:min(440px,90vw); }
+    .quiz-choice {
+      aspect-ratio:1; border-radius:24px; border:none; font-size:clamp(50px,14vw,90px);
+      font-weight:900; cursor:pointer; box-shadow:var(--shadow); transition:transform .12s;
+      display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;
+    }
+    .quiz-choice:active { transform:scale(.94); }
+    .quiz-choice.correct { animation:correctFlash .5s ease forwards; }
+    .quiz-choice.wrong   { animation:wrongShake .5s ease forwards; }
+    @keyframes correctFlash {
+      0%   { transform:scale(1); }
+      30%  { transform:scale(1.15); }
+      60%  { transform:scale(1.05); }
+      100% { transform:scale(1); }
+    }
+    @keyframes wrongShake {
+      0%,100% { transform:translateX(0); }
+      20%     { transform:translateX(-10px); }
+      40%     { transform:translateX(10px); }
+      60%     { transform:translateX(-8px); }
+      80%     { transform:translateX(6px); }
+    }
+
+    /* ── ABC GRID ── */
+    #view-abc {
+      width:100%; height:100%; overflow-y:auto;
+      display:grid; grid-template-columns:repeat(auto-fill,minmax(90px,1fr));
+      gap:10px; padding:4px 4px 24px; align-content:start;
+    }
+    .abc-cell {
+      aspect-ratio:1; border-radius:20px; border:none; cursor:pointer;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      box-shadow:0 4px 14px rgba(0,0,0,.12); font-weight:900; transition:transform .12s; padding:6px;
+    }
+    .abc-cell:active { transform:scale(.92); }
+    .abc-cell-cyrillic { font-size:clamp(28px,7vw,46px); line-height:1.1; }
+    .abc-cell-roman    { font-size:0.7rem; color:rgba(0,0,0,.5); font-weight:700; text-align:center; }
+
+    /* ── STAR BURST ── */
+    #star-burst { position:fixed; inset:0; pointer-events:none; z-index:999; display:flex; align-items:center; justify-content:center; }
+    .star-particle { position:absolute; font-size:2.2rem; animation:starFly 1s ease-out forwards; opacity:1; }
+    @keyframes starFly {
+      0%   { transform:scale(0) translate(0,0); opacity:1; }
+      60%  { opacity:1; }
+      100% { transform:scale(1.4) translate(var(--tx),var(--ty)); opacity:0; }
+    }
+
+    .hidden { display:none !important; }
+    .swipe-hint { font-size:0.8rem; color:#bbb; text-align:center; flex-shrink:0; padding-bottom:10px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="app-title">🐻 Russian ABC</div>
+  <div class="stars-display">⭐ <span id="star-count">0</span></div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tab-learn" onclick="showView('learn')">📖 Learn</button>
+  <button class="tab-btn" id="tab-quiz"  onclick="showView('quiz')">🎮 Quiz</button>
+  <button class="tab-btn" id="tab-abc"   onclick="showView('abc')">🔤 All</button>
+</div>
+
+<main>
+
+<!-- LEARN -->
+<div id="view-learn">
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+  <div class="letter-card" id="learn-card" onclick="speakCurrent()">
+    <span class="sound-icon">🔊</span>
+    <div class="letter-cyrillic" id="lc-cyrillic">А</div>
+    <div class="letter-roman"   id="lc-roman"></div>
+    <div class="letter-word"    id="lc-word"></div>
+    <div class="letter-word-en" id="lc-word-en"></div>
+  </div>
+  <button class="speak-btn" onclick="speakCurrent()">🔊 Tap to Hear!</button>
+  <div class="nav-row">
+    <button class="nav-btn" id="btn-prev" onclick="navigate(-1)">◀</button>
+    <span class="letter-counter" id="lc-counter">1 / 33</span>
+    <button class="nav-btn" id="btn-next" onclick="navigate(1)">▶</button>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="view-quiz" class="hidden">
+  <div class="quiz-prompt" id="quiz-prompt">🎧 Listen and tap the right letter!</div>
+  <button class="quiz-listen-btn" id="quiz-listen-btn" onclick="playQuizAudio()">🔊</button>
+  <div class="quiz-grid" id="quiz-grid"></div>
+</div>
+
+<!-- ABC GRID -->
+<div id="view-abc" class="hidden"></div>
+
+</main>
+
+<div class="swipe-hint" id="swipe-hint">← swipe to go back and forward →</div>
+<div id="star-burst"></div>
+
+<script>
+const LETTERS = [
+  { cyr:"А а", roman:'Like "A" in apple',         sound:"ah",          word:"Арбуз",   wordEn:"Watermelon",  color:["#FF6B6B","#FFD36B"] },
+  { cyr:"Б б", roman:'Like "B" in ball',           sound:"beh",         word:"Банан",   wordEn:"Banana",      color:["#FF9D6B","#FFED6B"] },
+  { cyr:"В в", roman:'Like "V" in van',            sound:"veh",         word:"Волк",    wordEn:"Wolf",        color:["#6BD4FF","#6BFFF2"] },
+  { cyr:"Г г", roman:'Like "G" in go',             sound:"geh",         word:"Гусь",    wordEn:"Goose",       color:["#A8EDAB","#6BFFA8"] },
+  { cyr:"Д д", roman:'Like "D" in dog',            sound:"deh",         word:"Дом",     wordEn:"House",       color:["#FFB8D1","#FF6BB1"] },
+  { cyr:"Е е", roman:'Like "YE" in yes',           sound:"yeh",         word:"Ель",     wordEn:"Fir tree",    color:["#C8A8FF","#A86BFF"] },
+  { cyr:"Ё ё", roman:'Like "YO" in yogurt',        sound:"yo",          word:"Ёж",      wordEn:"Hedgehog",    color:["#FF6B6B","#C86BFF"] },
+  { cyr:"Ж ж", roman:'Like "S" in measure',        sound:"zheh",        word:"Жираф",   wordEn:"Giraffe",     color:["#FFD36B","#FF9D6B"] },
+  { cyr:"З з", roman:'Like "Z" in zoo',            sound:"zeh",         word:"Зебра",   wordEn:"Zebra",       color:["#6BD4FF","#6B9DFF"] },
+  { cyr:"И и", roman:'Like "EE" in see',           sound:"ee",          word:"Игра",    wordEn:"Game",        color:["#A8EDAB","#6BCFFF"] },
+  { cyr:"Й й", roman:'Like "Y" in boy',            sound:"ee-kratkoye", word:"Йогурт",  wordEn:"Yogurt",      color:["#FFB8D1","#FFED6B"] },
+  { cyr:"К к", roman:'Like "K" in kite',           sound:"kah",         word:"Кот",     wordEn:"Cat",         color:["#FF6B6B","#FFB86B"] },
+  { cyr:"Л л", roman:'Like "L" in lamp',           sound:"el",          word:"Лев",     wordEn:"Lion",        color:["#6BFFF2","#6BD4FF"] },
+  { cyr:"М м", roman:'Like "M" in moon',           sound:"em",          word:"Мама",    wordEn:"Mum",         color:["#C8A8FF","#FF6BB1"] },
+  { cyr:"Н н", roman:'Like "N" in nice',           sound:"en",          word:"Нос",     wordEn:"Nose",        color:["#A8EDAB","#FFD36B"] },
+  { cyr:"О о", roman:'Like "O" in orange',         sound:"oh",          word:"Облако",  wordEn:"Cloud",       color:["#FF9D6B","#FF6B6B"] },
+  { cyr:"П п", roman:'Like "P" in pizza',          sound:"peh",         word:"Папа",    wordEn:"Dad",         color:["#6BD4FF","#6BFFF2"] },
+  { cyr:"Р р", roman:'Like "R" – rolled!',         sound:"er",          word:"Рыба",    wordEn:"Fish",        color:["#FFD36B","#A8EDAB"] },
+  { cyr:"С с", roman:'Like "S" in snake',          sound:"es",          word:"Собака",  wordEn:"Dog",         color:["#FFB8D1","#C8A8FF"] },
+  { cyr:"Т т", roman:'Like "T" in tree',           sound:"teh",         word:"Тигр",    wordEn:"Tiger",       color:["#FF6B6B","#FFD36B"] },
+  { cyr:"У у", roman:'Like "OO" in moon',          sound:"oo",          word:"Утка",    wordEn:"Duck",        color:["#6B9DFF","#6BD4FF"] },
+  { cyr:"Ф ф", roman:'Like "F" in fox',            sound:"ef",          word:"Флаг",    wordEn:"Flag",        color:["#A8EDAB","#6BFFF2"] },
+  { cyr:"Х х", roman:'Like "H" in huge',           sound:"hah",         word:"Хлеб",    wordEn:"Bread",       color:["#FFB86B","#FF9D6B"] },
+  { cyr:"Ц ц", roman:'Like "TS" in cats',          sound:"tseh",        word:"Цирк",    wordEn:"Circus",      color:["#C8A8FF","#FFB8D1"] },
+  { cyr:"Ч ч", roman:'Like "CH" in cheese',        sound:"cheh",        word:"Чай",     wordEn:"Tea",         color:["#FF6BB1","#FF6B6B"] },
+  { cyr:"Ш ш", roman:'Like "SH" in ship',          sound:"shah",        word:"Шляпа",   wordEn:"Hat",         color:["#FFD36B","#FFB86B"] },
+  { cyr:"Щ щ", roman:'Like "SHH" – softer SH',    sound:"shchah",      word:"Щенок",   wordEn:"Puppy",       color:["#6BD4FF","#A8EDAB"] },
+  { cyr:"Ъ ъ", roman:'Hard sign – silent!',        sound:"tvyordy znak", word:"Объект",  wordEn:"Object",      color:["#D0D0D0","#B0B0B0"] },
+  { cyr:"Ы ы", roman:'Like "I" in bit, but deeper!', sound:"y",       word:"Дым",     wordEn:"Smoke",       color:["#A8EDAB","#6BD4FF"] },
+  { cyr:"Ь ь", roman:'Soft sign – silent!',        sound:"myagky znak", word:"Мать",    wordEn:"Mother",      color:["#FFB8D1","#C8A8FF"] },
+  { cyr:"Э э", roman:'Like "E" in egg',            sound:"eh",          word:"Эхо",     wordEn:"Echo",        color:["#FF9D6B","#FF6B6B"] },
+  { cyr:"Ю ю", roman:'Like "YOU"',                 sound:"yoo",         word:"Юла",     wordEn:"Spinning top",color:["#6BFFF2","#6B9DFF"] },
+  { cyr:"Я я", roman:'Like "YA" in yard',          sound:"yah",         word:"Яблоко",  wordEn:"Apple",       color:["#FF6BB1","#FFD36B"] },
+];
+
+let currentIndex = 0;
+let stars = 0;
+let currentView = 'learn';
+let quizAnswer = null;
+let quizLocked = false;
+
+const synth = window.speechSynthesis;
+let ruVoice = null;
+
+function loadVoices() {
+  const voices = synth.getVoices();
+  ruVoice = voices.find(v => v.lang && v.lang.startsWith('ru')) || null;
+}
+loadVoices();
+if (synth.onvoiceschanged !== undefined) synth.onvoiceschanged = loadVoices;
+
+function speak(text, lang, rate, pitch) {
+  lang  = lang  || 'ru-RU';
+  rate  = rate  || 0.85;
+  pitch = pitch || 1.1;
+  synth.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang  = lang;
+  utt.rate  = rate;
+  utt.pitch = pitch;
+  if (ruVoice) utt.voice = ruVoice;
+  synth.speak(utt);
+  return utt;
+}
+
+function speakLetter(idx) {
+  const l = LETTERS[idx];
+  synth.cancel();
+
+  if (ruVoice) {
+    // Russian voice available – speak the Cyrillic letter then the example word
+    const utt1 = new SpeechSynthesisUtterance(l.cyr[0]);
+    utt1.lang = 'ru-RU'; utt1.rate = 0.65; utt1.pitch = 1.2;
+    utt1.voice = ruVoice;
+
+    const utt2 = new SpeechSynthesisUtterance(l.word);
+    utt2.lang = 'ru-RU'; utt2.rate = 0.8; utt2.pitch = 1.0;
+    utt2.voice = ruVoice;
+
+    synth.speak(utt1);
+    synth.speak(utt2);
+  } else {
+    // No Russian voice – fall back to the English phonetic sound so we never
+    // get "Cyrillic letter A" from the English TTS engine
+    const utt1 = new SpeechSynthesisUtterance(l.sound);
+    utt1.lang = 'en-US'; utt1.rate = 0.7; utt1.pitch = 1.2;
+    synth.speak(utt1);
+
+    // Speak the English translation of the example word as a bonus hint
+    const utt2 = new SpeechSynthesisUtterance(l.wordEn);
+    utt2.lang = 'en-US'; utt2.rate = 0.8; utt2.pitch = 1.0;
+    synth.speak(utt2);
+  }
+}
+
+function speakCurrent() {
+  speakLetter(currentIndex);
+  animateCardPop();
+}
+
+/* LEARN */
+function renderLearn(idx) {
+  const l = LETTERS[idx];
+  document.getElementById('lc-cyrillic').textContent = l.cyr;
+  document.getElementById('lc-roman').textContent    = l.roman;
+  document.getElementById('lc-word').textContent     = l.word;
+  document.getElementById('lc-word-en').textContent  = '(' + l.wordEn + ')';
+  document.getElementById('learn-card').style.background =
+    'linear-gradient(145deg,' + l.color[0] + ',' + l.color[1] + ')';
+  document.getElementById('btn-prev').disabled = idx === 0;
+  document.getElementById('btn-next').disabled = idx === LETTERS.length - 1;
+  document.getElementById('lc-counter').textContent = (idx + 1) + ' / ' + LETTERS.length;
+  document.getElementById('progress-fill').style.width = ((idx + 1) / LETTERS.length * 100) + '%';
+}
+
+function navigate(dir) {
+  const next = currentIndex + dir;
+  if (next < 0 || next >= LETTERS.length) return;
+  currentIndex = next;
+  renderLearn(currentIndex);
+  speakLetter(currentIndex);
+  animateCardSlide(dir);
+}
+
+function animateCardPop() {
+  document.getElementById('learn-card').animate([
+    { transform: 'scale(1)' },
+    { transform: 'scale(1.06)' },
+    { transform: 'scale(1)' }
+  ], { duration: 250, easing: 'ease-out' });
+}
+
+function animateCardSlide(dir) {
+  document.getElementById('learn-card').animate([
+    { transform: 'translateX(' + (dir * -60) + 'px)', opacity: 0.5 },
+    { transform: 'translateX(0)',                      opacity: 1   }
+  ], { duration: 220, easing: 'ease-out' });
+}
+
+/* QUIZ */
+function buildQuiz() {
+  quizLocked = false;
+  const ansIdx = Math.floor(Math.random() * LETTERS.length);
+  quizAnswer = ansIdx;
+  const wrong = [];
+  while (wrong.length < 3) {
+    const r = Math.floor(Math.random() * LETTERS.length);
+    if (r !== ansIdx && !wrong.includes(r)) wrong.push(r);
+  }
+  const choices = [ansIdx].concat(wrong).sort(function() { return Math.random() - 0.5; });
+  const grid = document.getElementById('quiz-grid');
+  grid.innerHTML = '';
+  choices.forEach(function(idx) {
+    const l = LETTERS[idx];
+    const btn = document.createElement('button');
+    btn.className = 'quiz-choice';
+    btn.style.background = 'linear-gradient(145deg,' + l.color[0] + ',' + l.color[1] + ')';
+    btn.style.color = 'rgba(0,0,0,0.75)';
+    btn.textContent = l.cyr[0];
+    btn.dataset.idx = idx;
+    (function(b, i, ans) {
+      b.onclick = function() { checkQuizAnswer(b, i, ans); };
+    })(btn, idx, ansIdx);
+    grid.appendChild(btn);
+  });
+  document.getElementById('quiz-prompt').textContent = '🎧 Listen and tap the right letter!';
+  setTimeout(function() { playQuizAudio(); }, 300);
+}
+
+function playQuizAudio() {
+  const btn = document.getElementById('quiz-listen-btn');
+  btn.classList.add('speaking');
+  speakLetter(quizAnswer);
+  setTimeout(function() { btn.classList.remove('speaking'); }, 2500);
+}
+
+function checkQuizAnswer(btn, chosen, correct) {
+  if (quizLocked) return;
+  quizLocked = true;
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    document.getElementById('quiz-prompt').textContent = '🎉 Amazing! That\'s right!';
+    addStar();
+    speak('Молодец!', 'ru-RU', 0.85, 1.2);
+    setTimeout(function() { buildQuiz(); }, 2200);
+  } else {
+    btn.classList.add('wrong');
+    document.getElementById('quiz-prompt').textContent = '🙈 Oops! Try again!';
+    speak('Попробуй ещё раз', 'ru-RU', 0.85, 1.0);
+    setTimeout(function() { btn.classList.remove('wrong'); quizLocked = false; }, 900);
+  }
+}
+
+/* ABC GRID */
+function buildAbcGrid() {
+  const container = document.getElementById('view-abc');
+  container.innerHTML = '';
+  LETTERS.forEach(function(l, idx) {
+    const btn = document.createElement('button');
+    btn.className = 'abc-cell';
+    btn.style.background = 'linear-gradient(145deg,' + l.color[0] + ',' + l.color[1] + ')';
+    btn.innerHTML =
+      '<span class="abc-cell-cyrillic">' + l.cyr[0] + '</span>' +
+      '<span class="abc-cell-roman">'    + l.sound   + '</span>';
+    (function(i) {
+      btn.onclick = function() {
+        synth.cancel();
+        speakLetter(i);
+        currentIndex = i;
+        renderLearn(i);
+        showView('learn');
+      };
+    })(idx);
+    container.appendChild(btn);
+  });
+}
+
+/* VIEW */
+function showView(name) {
+  ['learn','quiz','abc'].forEach(function(v) {
+    document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
+    document.getElementById('tab-'  + v).classList.toggle('active', v === name);
+  });
+  document.getElementById('swipe-hint').classList.toggle('hidden', name !== 'learn');
+  currentView = name;
+  synth.cancel();
+  if (name === 'quiz') buildQuiz();
+  if (name === 'abc')  buildAbcGrid();
+}
+
+/* STARS */
+function addStar() {
+  stars++;
+  document.getElementById('star-count').textContent = stars;
+  burstStars();
+}
+
+function burstStars() {
+  const burst  = document.getElementById('star-burst');
+  const emojis = ['⭐','🌟','✨','💫'];
+  for (var i = 0; i < 8; i++) {
+    const el    = document.createElement('span');
+    el.className = 'star-particle';
+    el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    const angle = Math.random() * Math.PI * 2;
+    const dist  = 80 + Math.random() * 120;
+    el.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+    el.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+    el.style.left = '50%';
+    el.style.top  = '50%';
+    el.style.transform = 'translate(-50%,-50%)';
+    burst.appendChild(el);
+    (function(node) {
+      setTimeout(function() { node.remove(); }, 1100);
+    })(el);
+  }
+}
+
+/* SWIPE */
+var touchStartX = 0;
+document.addEventListener('touchstart', function(e) { touchStartX = e.touches[0].clientX; }, { passive: true });
+document.addEventListener('touchend',   function(e) {
+  if (currentView !== 'learn') return;
+  var dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 60) navigate(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+/* INIT */
+renderLearn(0);
+setTimeout(function() { speakLetter(0); }, 800);
+</script>
+</body>
+</html>
